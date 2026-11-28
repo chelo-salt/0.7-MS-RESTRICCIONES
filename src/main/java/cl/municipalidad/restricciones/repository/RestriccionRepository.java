@@ -8,5 +8,7 @@ import java.util.List;
 @Repository
 public interface RestriccionRepository extends JpaRepository<RestriccionModel, Long> {
     // Busca todas las restricciones activas de un vecino en particular
+    List<RestriccionModel> findByIdUsuario(Long idUsuario);
+
     List<RestriccionModel> findByIdUsuarioAndActivaTrue(Long idUsuario);
 }

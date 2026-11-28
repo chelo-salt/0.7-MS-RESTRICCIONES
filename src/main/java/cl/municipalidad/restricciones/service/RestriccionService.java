@@ -18,6 +18,42 @@ public class RestriccionService {
 
     private final RestriccionRepository restriccionRepository;
 
+    private static final String PREFIJO_INFRACCION = "INFRACCION_";
+    private static final int LIMITE = 3;
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<Infraccion> listarInfracciones(Long usuario) {
+        var reglas = usuario == null ? restriccionRepository.findAll() : restriccionRepository.findByIdUsuario(usuario);
+        return reglas.stream().filter(this::esInfraccion)
+                .sorted(java.util.Comparator.comparing(RestriccionModel::getId).reversed())
+                .map(regla -> new Infraccion(regla.getId(), regla.getIdUsuario(),
+                        regla.getTipoRestriccion().substring(PREFIJO_INFRACCION.length()), regla.getMotivo(), regla.isActiva()))
+                .toList();
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void registrarInfraccion(Long usuario, String categoria, String motivo) {
+        var regla = new RestriccionModel();
+        regla.setIdUsuario(usuario);
+        regla.setTipoRestriccion(PREFIJO_INFRACCION + categoria);
+        regla.setMotivo(motivo.trim());
+        regla.setActiva(true);
+        restriccionRepository.save(regla);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void levantarInfraccion(Long id) {
+        var regla = restriccionRepository.findById(id).filter(this::esInfraccion)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+        regla.setActiva(false);
+    }
+
+    private boolean esInfraccion(RestriccionModel regla) {
+        return regla.getTipoRestriccion() != null && regla.getTipoRestriccion().startsWith(PREFIJO_INFRACCION);
+    }
+
+    public record Infraccion(Long id, Long idUsuario, String categoria, String motivo, boolean activa) {}
+
     public DtoValidarRestriccionResponse evaluarReglas(DtoValidarRestriccionRequest request) {
         
 
@@ -28,8 +64,14 @@ public class RestriccionService {
         
         DtoValidarRestriccionResponse response = new DtoValidarRestriccionResponse();
 
-        if (!bloqueosActivos.isEmpty()) {
-            RestriccionModel bloqueo = bloqueosActivos.get(0);
+        if (bloqueosActivos.stream().filter(this::esInfraccion).count() >= LIMITE) {
+            response.setAprobado(false);
+            response.setMensaje("El arriendo está suspendido por tres o más infracciones vigentes. Comunícate con administración.");
+            return response;
+        }
+        var bloqueoDirecto = bloqueosActivos.stream().filter(regla -> !esInfraccion(regla)).findFirst();
+        if (bloqueoDirecto.isPresent()) {
+            RestriccionModel bloqueo = bloqueoDirecto.get();
             response.setAprobado(false);
             response.setAplicaDescuento(false);
             response.setMensaje("Reserva Rechazada: El usuario cuenta con una restricción de tipo [" 

@@ -45,6 +45,25 @@ class RestriccionServiceTest {
         SecurityContextHolder.clearContext();
     }
 
+    @Test
+    void terceraInfraccionVigenteSuspendeElArriendo() {
+        var primera = new RestriccionModel();
+        primera.setTipoRestriccion("INFRACCION_ROBO");
+        primera.setActiva(true);
+        var segunda = new RestriccionModel();
+        segunda.setTipoRestriccion("INFRACCION_DANOS");
+        segunda.setActiva(true);
+        var tercera = new RestriccionModel();
+        tercera.setTipoRestriccion("INFRACCION_CONDUCTA");
+        tercera.setActiva(true);
+        when(restriccionRepository.findByIdUsuarioAndActivaTrue(1024L))
+                .thenReturn(List.of(primera, segunda), List.of(primera, segunda, tercera), List.of(primera, segunda));
+
+        assertTrue(restriccionService.evaluarReglas(requestBase).isAprobado());
+        assertFalse(restriccionService.evaluarReglas(requestBase).isAprobado());
+        assertTrue(restriccionService.evaluarReglas(requestBase).isAprobado());
+    }
+
     // 1. Usuario bloqueado por deudas o suspensiones activas
     @Test
     void evaluarReglas_CuandoUsuarioTieneBloqueos_DebeRechazarReserva() {
