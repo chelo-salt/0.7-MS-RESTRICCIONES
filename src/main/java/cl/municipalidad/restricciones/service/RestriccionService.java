@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -20,7 +21,10 @@ public class RestriccionService {
     public DtoValidarRestriccionResponse evaluarReglas(DtoValidarRestriccionRequest request) {
         
 
-        List<RestriccionModel> bloqueosActivos = restriccionRepository.findByIdUsuarioAndActivaTrue(request.getIdUsuario());
+        var ahora = LocalDateTime.now();
+        List<RestriccionModel> bloqueosActivos = restriccionRepository.findByIdUsuarioAndActivaTrue(request.getIdUsuario())
+                .stream().filter(regla -> regla.getFechaExpiracion() == null || regla.getFechaExpiracion().isAfter(ahora))
+                .toList();
         
         DtoValidarRestriccionResponse response = new DtoValidarRestriccionResponse();
 

@@ -18,7 +18,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -79,9 +78,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (tipoUsuario == null) {
                     tipoUsuario = claims.get("tipo", String.class);
                 }
-                if (tipoUsuario != null) {
-                    auth.setDetails(Map.of("tipoUsuario", tipoUsuario.toUpperCase().trim()));
-                }
+                var detalles = new java.util.HashMap<String, Object>();
+                if (tipoUsuario != null) detalles.put("tipoUsuario", tipoUsuario.toUpperCase().trim());
+                if (claims.get("userId") instanceof Number id) detalles.put("userId", id.longValue());
+                auth.setDetails(detalles);
 
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }

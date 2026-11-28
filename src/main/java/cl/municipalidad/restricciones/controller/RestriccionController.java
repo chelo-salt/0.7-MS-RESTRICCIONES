@@ -25,7 +25,7 @@ public class RestriccionController {
     @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos o faltantes")
     @ApiResponse(responseCode = "401", description = "No autorizado - Token JWT ausente o inválido")
     @PostMapping("/validar")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('USER') and authentication.details['userId'] == #p0.idUsuario)")
     public ResponseEntity<DtoValidarRestriccionResponse> validarReglasUsuario(
             @Valid @RequestBody DtoValidarRestriccionRequest request) {
         
